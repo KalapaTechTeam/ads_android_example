@@ -14,6 +14,6 @@ internal class SampleApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        miniAppPresenter = AdsUi.miniAppPresenter(this)
+        miniAppPresenter = AdsUi.miniAppPresenterFor(this)
     }
 }

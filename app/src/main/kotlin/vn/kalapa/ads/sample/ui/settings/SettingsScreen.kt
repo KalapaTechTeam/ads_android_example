@@ -50,7 +50,9 @@ internal fun SettingsScreen(
     modifier: Modifier = Modifier,
     savedProfile: MiniAppProfile,
     miniAppReady: Boolean,
-    onOpenMiniApp: (url: String?) -> Unit,
+    uatProvisioned: Boolean,
+    uatSigningEnabled: Boolean,
+    onOpenMiniApp: () -> Unit,
     onSaveProfile: (MiniAppProfile) -> Unit,
     onApplyProfile: (MiniAppProfile) -> Unit,
     onClearProfile: () -> Unit,
@@ -210,7 +212,12 @@ internal fun SettingsScreen(
                 }
             }
         }
-        MiniAppDock(enabled = miniAppReady, onOpen = onOpenMiniApp)
+        MiniAppDock(
+            enabled = miniAppReady,
+            uatProvisioned = uatProvisioned,
+            uatSigningEnabled = uatSigningEnabled,
+            onOpen = onOpenMiniApp,
+        )
     }
 }
 

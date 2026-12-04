@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import vn.kalapa.ads.AdsErrors
 import vn.kalapa.ads.controller.AdController
 import vn.kalapa.ads.core.result.SdkResult
 import vn.kalapa.ads.sample.data.EventLog
@@ -33,13 +34,11 @@ internal data class SampleUiState(
 
 private const val NOTIFICATION_ENTRY = "notification"
 
-/** The SDK's `MINIAPP_ALREADY_OPEN` error code (3004). */
-private const val ALREADY_OPEN_CODE = 3004
 private const val MAX_ALREADY_OPEN_RETRIES = 5
 private const val ALREADY_OPEN_RETRY_MS = 300L
 
-/** A mini-app a notification tap asked for and that is still waiting to open. A null [url] is the default URL. */
-internal data class PendingMiniApp(val url: String?)
+/** A notification tap that is waiting for a ready session and a resumed Activity. */
+internal object PendingMiniApp
 
 /**
  * Owns the SDK session and the ad controllers, so a configuration change neither restarts the session nor reloads
@@ -47,6 +46,7 @@ internal data class PendingMiniApp(val url: String?)
  * can change under a running session.
  */
 internal class AdsViewModel(private val application: Application) : AndroidViewModel(application) {
+    private val uat = SampleUat.read(application.noBackupFilesDir)
     private val eventLog = EventLog()
     private val profileStore = miniAppProfileStore(application)
     private val transport = ScenarioTransport(application.assets)
@@ -57,6 +57,9 @@ internal class AdsViewModel(private val application: Application) : AndroidViewM
 
     // Bumped on every restart, so a session that finishes starting after a newer restart is closed, not used.
     private var generation = 0
+
+    val uatProvisioned: Boolean get() = uat.provisioned
+    val uatSigningEnabled: Boolean get() = uat.attribution != null
 
     val state: StateFlow<SampleUiState> = mutableState.asStateFlow()
 
@@ -119,37 +122,39 @@ internal class AdsViewModel(private val application: Application) : AndroidViewM
 
     /**
      * SDK step 5: opens the mini-app with no ad on screen and logs how it ended. Runs in [viewModelScope], not an
-     * Activity scope: the mini-app screen outlives the Activity that asked for it. A null [url] opens the default
-     * production URL. The URL is not logged: the SDK adds the profile's identity fields to it.
+     * Activity scope: the mini-app screen outlives the Activity that asked for it. Keep its URL out of logs
+     * because it may contain the host's profile fields.
      */
-    fun openMiniApp(url: String?) = launchMiniApp(url, entry = if (url == null) "default_url" else "uat_url")
+    fun openMiniApp() = launchMiniApp(entry = "uat_url")
 
     /**
      * A notification tap asked for a mini-app. A cold start has no session yet and no resumed Activity, which the
      * SDK needs to present the screen, so the request waits in the state until [openPending] runs.
      */
-    fun openFromNotification(url: String?) = mutableState.update { it.copy(pendingOpen = PendingMiniApp(url)) }
+    fun openFromNotification() = mutableState.update { it.copy(pendingOpen = PendingMiniApp) }
 
     /** Opens what [openFromNotification] kept, once. The caller waits for the session and a resumed Activity. */
     fun openPending() {
-        val pending = state.value.pendingOpen ?: return
+        if (state.value.pendingOpen == null) return
         if (state.value.session == null) return
         mutableState.update { it.copy(pendingOpen = null) }
-        launchMiniApp(pending.url, entry = NOTIFICATION_ENTRY)
+        launchMiniApp(entry = NOTIFICATION_ENTRY)
     }
 
-    private fun launchMiniApp(url: String?, entry: String) {
+    private fun launchMiniApp(entry: String) {
         val current = state.value.session ?: return
         viewModelScope.launch {
-            var opened = current.openMiniApp(url)
+            suspend fun openUat() = uat.attribution?.let { current.openMiniApp(MINI_APP_UAT_URL, it) }
+                ?: current.openMiniApp(MINI_APP_UAT_URL)
+            var opened = openUat()
             // A tap while a mini-app is open finishes that screen (the notification Intent uses CLEAR_TOP), and it is
             // still closing when this call starts: the SDK allows one mini-app at a time, so wait for it to go.
             var retries = 0
-            while (entry == NOTIFICATION_ENTRY && (opened as? SdkResult.Failure)?.error?.code == ALREADY_OPEN_CODE &&
+            while (entry == NOTIFICATION_ENTRY && (opened as? SdkResult.Failure)?.error?.code == AdsErrors.MINIAPP_ALREADY_OPEN &&
                 retries++ < MAX_ALREADY_OPEN_RETRIES
             ) {
                 delay(ALREADY_OPEN_RETRY_MS)
-                opened = current.openMiniApp(url)
+                opened = openUat()
             }
             when (val result = opened) {
                 is SdkResult.Success -> eventLog.onEvent(
@@ -176,6 +181,7 @@ internal class AdsViewModel(private val application: Application) : AndroidViewM
             val started = startAdsSession(
                 application,
                 transport = if (state.value.live) null else transport,
+                uat = uat,
                 profile = profile,
                 telemetry = eventLog,
             )
@@ -192,7 +198,7 @@ internal class AdsViewModel(private val application: Application) : AndroidViewM
         val session = state.value.session ?: return
         if (slotWidthDp == 0) return
         disposeSlots()
-        mutableState.update { it.copy(slots = createSlotControllers(session, slotWidthDp)) }
+        mutableState.update { it.copy(slots = createSlotControllers(session, slotWidthDp, uat.attribution)) }
         loadSlots()
     }
 

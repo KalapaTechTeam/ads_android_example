@@ -38,7 +38,7 @@ internal class MainActivity : ComponentActivity() {
     }
 
     private fun openMiniAppFrom(intent: Intent) {
-        if (!intent.hasExtra(MiniAppNotifications.EXTRA_URL)) return
-        viewModel.openFromNotification(intent.getStringExtra(MiniAppNotifications.EXTRA_URL)?.ifEmpty { null })
+        if (intent.action != MiniAppNotifications.ACTION_OPEN) return
+        viewModel.openFromNotification()
     }
 }

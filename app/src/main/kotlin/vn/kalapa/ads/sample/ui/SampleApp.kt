@@ -136,6 +136,8 @@ internal fun SampleApp(viewModel: AdsViewModel = viewModel()) {
                     modifier = content,
                     savedProfile = viewModel.savedProfile,
                     miniAppReady = state.session != null,
+                    uatProvisioned = viewModel.uatProvisioned,
+                    uatSigningEnabled = viewModel.uatSigningEnabled,
                     onOpenMiniApp = viewModel::openMiniApp,
                     onSaveProfile = viewModel::saveProfile,
                     onApplyProfile = viewModel::applyProfile,

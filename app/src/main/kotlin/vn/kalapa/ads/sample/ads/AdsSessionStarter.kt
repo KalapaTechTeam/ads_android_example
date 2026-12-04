@@ -16,9 +16,6 @@ import vn.kalapa.ads.sample.data.MiniAppProfile
 import vn.kalapa.ads.session.AdsSession
 import vn.kalapa.ads.transport.AdsTransport
 
-/** The origin the mini-app may load from; any other origin is refused by the SDK. */
-private const val MINI_APP_ALLOWED_ORIGIN = "https://uat.moneyiq.vn"
-
 /**
  * SDK step 2: build the config and start a session. Returns null when the config is invalid or the start fails.
  * A session is immutable: to change the profile or the transport, close it and start another.
@@ -29,6 +26,7 @@ private const val MINI_APP_ALLOWED_ORIGIN = "https://uat.moneyiq.vn"
 internal suspend fun startAdsSession(
     application: Application,
     transport: AdsTransport?,
+    uat: SampleUat,
     profile: MiniAppProfile,
     telemetry: TelemetrySink,
 ): AdsSession? {
@@ -36,7 +34,7 @@ internal suspend fun startAdsSession(
     val config = AdsSdkConfig.Builder()
         .transport(transport)
         .miniAppPresenter((application as SampleApplication).miniAppPresenter)
-        .miniAppAllowedOrigin(MINI_APP_ALLOWED_ORIGIN)
+        .apply { if (transport == null && uat.provisioned) baseUrl(ADS_UAT_BASE_URL) }
         .feCreditMiniApp(feCredit)
         // The profile fields are optional: a blank one is left out.
         .userId(profile.optionalUserId())
@@ -45,7 +43,7 @@ internal suspend fun startAdsSession(
         .amount(profile.optionalAmount())
         .period(profile.optionalPeriod())
         // Keeps impressions and clicks on disk until sent; without it a process death loses the unsent ones.
-        .eventStorageDirectory(File(application.noBackupFilesDir, "kalapa-ads"))
+        .eventStorageDirectory(File(application.noBackupFilesDir, uat.eventQueue(live = transport == null)))
         .environment(
             SdkEnvironment.Builder()
                 .telemetry(telemetry)

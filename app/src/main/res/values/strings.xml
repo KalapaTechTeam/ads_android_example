@@ -17,16 +17,16 @@
     <string name="settings_unsupported">This Android version cannot set the language per app; the app follows the device language.</string>
     <string name="language_vietnamese" translatable="false">Tiếng Việt</string>
     <string name="language_english" translatable="false">English</string>
-    <string name="mini_app_open">Open mini-app</string>
-    <string name="mini_app_open_production">Open mini-app (production)</string>
+    <string name="uat_signing_enabled">UAT signing is on.</string>
+    <string name="uat_signing_invalid">UAT signing is off. Check the file and restart the app.</string>
+    <string name="uat_signing_off">UAT signing is optional and currently off.</string>
+    <string name="mini_app_open">Open UAT mini-app</string>
     <string name="mini_app_notify">Notify me in 5 s</string>
     <string name="notification_channel">Mini-app</string>
     <string name="notification_title">Kalapa Ads</string>
     <string name="notification_body">Tap to open the mini-app</string>
     <string name="notification_scheduled">Notification in 5 s. Leave the app, then tap it.</string>
     <string name="notification_denied">Notifications are off for this app.</string>
-    <string name="mini_app_production_switch">Default URL (production)</string>
-    <string name="mini_app_production_warning">Off opens UAT. On opens production, which may create real leads.</string>
     <string name="tab_events">SDK events</string>
     <string name="live">Live</string>
     <string name="scenario">Offline scenario</string>

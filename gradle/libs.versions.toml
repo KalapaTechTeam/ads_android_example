@@ -2,7 +2,7 @@
 agp = "9.4.1"
 kotlin = "2.4.20"
 # The Kalapa Ads SDK version this sample is built against; override with -PkalapaAdsVersion=<version>.
-kalapaAds = "0.1.0"
+kalapaAds = "0.2.0"
 composeBom = "2026.06.01"
 activity = "1.13.0"
 lifecycle = "2.10.0"
